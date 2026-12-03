@@ -5,17 +5,21 @@ import { getFeature } from "../redux/ActionCreators/FeatureActionCreators"
 import { useDispatch, useSelector } from 'react-redux'
 
 const Features = () => {
-    let FeatureStateData = useSelector(state => state.FeatureStateData)
+    let FeatureStateData = useSelector(state => Array.isArray(state.FeatureStateData) ? state.FeatureStateData : [])
     let dispatch = useDispatch()
 
-    useEffect(() => {
-        (
-            () => {
-                dispatch(getFeature())
-            }
-        )()
+    // useEffect(() => {
+    //     (
+    //         () => {
+    //             dispatch(getFeature())
+    //         }
+    //     )()
 
-    }, [FeatureStateData.length])
+    // }, [FeatureStateData.length])
+
+    useEffect(() => {
+    dispatch(getFeature())
+}, [dispatch])
 
 
     return (

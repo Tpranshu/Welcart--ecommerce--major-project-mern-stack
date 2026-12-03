@@ -16,8 +16,8 @@ import Faq from '../components/Faq'
 
 
 const HomePage = () => {
-    let MaincategoryStateData = useSelector(state => state.MaincategoryStateData)
-    let ProductStateData = useSelector(state => state.ProductStateData)
+    let MaincategoryStateData = useSelector(state => Array.isArray(state.MaincategoryStateData) ? state.MaincategoryStateData : [])
+    let ProductStateData = useSelector(state => Array.isArray(state.ProductStateData) ? state.ProductStateData : [])
 
     let dispatch = useDispatch()
 

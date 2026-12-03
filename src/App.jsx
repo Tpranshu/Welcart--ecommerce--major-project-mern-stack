@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
@@ -48,6 +48,26 @@ import CartPage from './components/User/CartPage'
 import CheckoutPage from './components/User/CheckoutPage'
 
 const App = () => {
+
+  useEffect(() => {
+
+    const getUsers = async () => {
+
+      const response = await fetch(
+        "http://localhost:8000"
+      );
+
+      const data = await response.json();
+
+      console.log(data);
+
+    };
+
+    getUsers();
+
+  }, []);
+
+
   return (
     <BrowserRouter>
 
@@ -99,7 +119,7 @@ const App = () => {
         <Route path='/admin/product' element={<AdminProductPage />} />
         <Route path='/admin/product/create' element={<AdminProductCreatePage />} />
         <Route path='/admin/product/update/:id' element={<AdminProductUpdatePage />} />
-        
+
 
         <Route path='/*' element={<ErrorPage />} />
       </Routes>
@@ -108,7 +128,7 @@ const App = () => {
 
     </BrowserRouter>
 
-    
+
   )
 }
 

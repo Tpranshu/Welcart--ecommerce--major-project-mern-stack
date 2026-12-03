@@ -4,16 +4,21 @@ import { getFaq } from "../redux/ActionCreators/FaqActionCreators"
 import SingleProduct from './SingleProduct'
 
 const Faq = () => {
-  let FaqStateData = useSelector(state => state.FaqStateData)
+  // let FaqStateData = useSelector(state => state.FaqStateData)
+  let FaqStateData = useSelector(state => Array.isArray(state.FaqStateData) ? state.FaqStateData : [])
   let dispatch = useDispatch()
 
 
-  useEffect(() => {
-    (() => {
-      dispatch(getFaq())
+  // useEffect(() => {
+  //   (() => {
+  //     dispatch(getFaq())
 
-    })()
-  }, [FaqStateData.length])
+  //   })()
+  // }, [FaqStateData.length])
+
+  useEffect(() => {
+    dispatch(getFaq())
+}, [dispatch])
 
   return (
     <>

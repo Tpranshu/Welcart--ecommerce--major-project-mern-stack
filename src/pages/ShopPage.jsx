@@ -1,276 +1,408 @@
-import React, { useEffect, useState } from 'react'
-import Breadcrum from '../components/Breadcrum'
+import React, { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 
-import { getProduct } from "../redux/ActionCreators/ProductActionCreators"
-import { getMaincategory } from "../redux/ActionCreators/MaincategoryActionCreators"
-import { getSubcategory } from "../redux/ActionCreators/SubcategoryActionCreators"
-import { getBrand } from "../redux/ActionCreators/BrandActionCreators"
-import { useDispatch, useSelector } from 'react-redux'
-import SingleProduct from '../components/SingleProduct'
+import Breadcrum from "../Components/Breadcrum";
+import SingleProduct from "../Components/SingleProduct";
 
+import { getProduct } from "../Redux/ActionCreators/ProductActionCreators";
+import { getMaincategory } from "../Redux/ActionCreators/MaincategoryActionCreators";
+import { getSubcategory } from "../Redux/ActionCreators/SubcategoryActionCreators";
+import { getBrand } from "../Redux/ActionCreators/BrandActionCreators";
 
-const colors = ["Black", "White", "Blue", "Red", "Orange", "Gray", "Green", "Pink", "Yellow", "Purple", "Magenta", "N/A"]
-const sizes = ["XXXL", "XXL", "XL", "L", "M", "S", "XS", "NB", "26", "28", "30", "32", "34", "36", "38", "40", "42", "N/A"]
+const colors = [
+    "Black", "White", "Blue", "Red", "Orange", "Gray",
+    "Green", "Pink", "Yellow", "Purple", "Magenta", "N/A"
+];
 
-const ShopPage = () => {
-  let [data, setData] = useState([])
-  let [selected, setSelected] = useState({
+const sizes = [
+    "XXXL", "XXL", "XL", "L", "M", "S", "XS", "NB",
+    "26", "28", "30", "32", "34", "36", "38", "40",
+    "42", "N/A"
+];
+
+const initialSelected = {
     maincategory: [],
     subcategory: [],
     brand: [],
-    product: [],
-    colors: [],
-    sizes: []
+    color: [],
+    size: []
+};
 
-  })
-  let [sortFilter, setSortFilter] = useState("1")
-  let [search, setSearch] = useState("")
+export default function ShopPage() {
+    const [data, setData] = useState([]);
+    const [selected, setSelected] = useState(initialSelected);
+    const [sortFilter, setSortFilter] = useState("1");
+    const [search, setSearch] = useState("");
 
-  let MaincategoryStateData = useSelector(state => state.MaincategoryStateData)
-  let SubcategoryStateData = useSelector(state => state.SubcategoryStateData)
-  let BrandStateData = useSelector(state => state.BrandStateData)
-  let ProductStateData = useSelector(state => state.ProductStateData)
+    const MaincategoryStateData = useSelector(
+        state => state.MaincategoryStateData
+    );
 
-  let dispatch = useDispatch()
+    const SubcategoryStateData = useSelector(
+        state => state.SubcategoryStateData
+    );
 
-  function getSelected(key, value) {
-    let arr = selected[key]
-    if (arr.includes(value)) {
-      arr = arr.filter(x => x !== value)
+    const BrandStateData = useSelector(
+        state => state.BrandStateData
+    );
 
-    } else {
-      arr.push(value)
+    const ProductStateData = useSelector(
+        state => state.ProductStateData
+    );
+
+    const dispatch = useDispatch();
+
+    // Fetch data when the page loads
+    useEffect(() => {
+        dispatch(getMaincategory());
+        dispatch(getSubcategory());
+        dispatch(getBrand());
+        dispatch(getProduct());
+    }, [dispatch]);
+
+    // Safely handle Redux state
+    const products = Array.isArray(ProductStateData)
+        ? ProductStateData
+        : [];
+
+    const maincategories = Array.isArray(MaincategoryStateData)
+        ? MaincategoryStateData
+        : [];
+
+    const subcategories = Array.isArray(SubcategoryStateData)
+        ? SubcategoryStateData
+        : [];
+
+    const brands = Array.isArray(BrandStateData)
+        ? BrandStateData
+        : [];
+
+    // Toggle a selected filter
+    function getSelected(key, value) {
+        setSelected(previous => {
+            const currentValues = previous[key];
+
+            const updatedValues = currentValues.includes(value)
+                ? currentValues.filter(item => item !== value)
+                : [...currentValues, value];
+
+            return {
+                ...previous,
+                [key]: updatedValues
+            };
+        });
     }
-    setSelected({ ...selected, [key]: arr })
 
+    // Sort products without mutating the original array
+    function applySortFilter(sort, productList) {
+        const sortedData = [...productList];
 
-    applySelectedFilter({ ...selected, [key]: arr })
-  }
+        if (sort === "1") {
+            // Latest: descending ID
+            sortedData.sort((a, b) =>
+                String(b.id ?? "").localeCompare(
+                    String(a.id ?? ""),
+                    undefined,
+                    { numeric: true }
+                )
+            );
+        } else if (sort === "2") {
+            // Price: high to low
+            sortedData.sort(
+                (a, b) =>
+                    Number(b.finalPrice || 0) -
+                    Number(a.finalPrice || 0)
+            );
+        } else if (sort === "3") {
+            // Price: low to high
+            sortedData.sort(
+                (a, b) =>
+                    Number(a.finalPrice || 0) -
+                    Number(b.finalPrice || 0)
+            );
+        } else if (sort === "4") {
+            // Highest discount first
+            sortedData.sort(
+                (a, b) =>
+                    Number(b.discount || 0) -
+                    Number(a.discount || 0)
+            );
+        }
 
-  function applySelectedFilter(selected) {
-    let data = ProductStateData.filter(x => x.status && (
-      (selected.maincategory?.length === 0 || selected.maincategory?.includes(x.maincategory)) &&
-      (selected.subcategory?.length === 0 || selected.subcategory?.includes(x.subcategory)) &&
-      (selected.brand?.length === 0 || selected.brand?.includes(x.brand)) &&
-      (selected.color?.length === 0 || (new Set(selected.color).intersection(new Set(x.color)).size > 0)) &&
-      (selected.size?.length === 0 || (new Set(selected.size).intersection(new Set(x.size)).size > 0))
-
-    ))
-    // setData(data)
-    applySelectedFilter(sortFilter, data)
-
-  }
-  function applySearchFilter(e) {
-    let data = ProductStateData.filter(x => x.status && (
-      (x.name?.toLocaleLowerCase()?.includes(search.toLocaleLowerCase())) &&
-      (x.maincategory?.toLocaleLowerCase() === search.toLocaleLowerCase()) &&
-      (x.subcategory?.toLocaleLowerCase() === search.toLocaleLowerCase()) &&
-      (x.brand?.toLocaleLowerCase() === search.toLocaleLowerCase()) &&
-      (x.description?.toLocaleLowerCase() === search.toLocaleLowerCase())
-    ))
-    applySortFilter(sortFilter, data)
-
-
-  }
-
-
-  function applySortFilter(sortFilter, data) {
-    if (sortFilter === "1") {
-      data = data.sort((x, y) => y.id?.localeCompare(x.id))
-    } else if (sortFilter === "2") {
-      data = data.sort((x, y) => y.finalPrice - x.finalPrice)
-    } else if (sortFilter === "3") {
-      data = data.sort((x, y) => x.finalPrice - y.finalPrice)
-
-    } else {
-      data = data.sort((x, y) => y.discount - x.discount)
+        setData(sortedData);
     }
-    setData([...data])
-    setSortFilter(sortFilter)
 
+    // Apply category, brand, color, size and search filters
+    function applySelectFilter(
+        selectedFilters = selected,
+        sort = sortFilter,
+        query = search
+    ) {
+        const searchQuery = query.trim().toLowerCase();
 
-  }
+        const filteredData = products.filter(item => {
+            if (!item.status) {
+                return false;
+            }
 
-  useEffect(() => {
-    (() => {
-      dispatch(getMaincategory())
+            const maincategoryMatch =
+                selectedFilters.maincategory.length === 0 ||
+                selectedFilters.maincategory.includes(item.maincategory);
 
-    })()
-  }, [MaincategoryStateData.length])
+            const subcategoryMatch =
+                selectedFilters.subcategory.length === 0 ||
+                selectedFilters.subcategory.includes(item.subcategory);
 
+            const brandMatch =
+                selectedFilters.brand.length === 0 ||
+                selectedFilters.brand.includes(item.brand);
 
-  useEffect(() => {
-    (() => {
-      dispatch(getSubcategory())
+            // Support both string and array values
+            const productColors = Array.isArray(item.color)
+                ? item.color
+                : typeof item.color === "string"
+                    ? [item.color]
+                    : [];
 
-    })()
-  }, [SubcategoryStateData.length])
+            const productSizes = Array.isArray(item.size)
+                ? item.size
+                : typeof item.size === "string"
+                    ? [item.size]
+                    : [];
 
-  useEffect(() => {
-    (() => {
-      dispatch(getBrand())
+            const colorMatch =
+                selectedFilters.color.length === 0 ||
+                selectedFilters.color.some(color =>
+                    productColors.includes(color)
+                );
 
-    })()
-  }, [BrandStateData.length])
+            const sizeMatch =
+                selectedFilters.size.length === 0 ||
+                selectedFilters.size.some(size =>
+                    productSizes.includes(size)
+                );
 
-  useEffect(() => {
-    (() => {
-      dispatch(getProduct())
-      if (ProductStateData.length) {
-        setData(ProductStateData.filter(x => x.status))
-      }
+            // Search across name, category, brand and description
+            const searchMatch =
+                searchQuery === "" ||
+                [
+                    item.name,
+                    item.maincategory,
+                    item.subcategory,
+                    item.brand,
+                    item.description
+                ].some(value =>
+                    String(value ?? "")
+                        .toLowerCase()
+                        .includes(searchQuery)
+                );
 
-    })()
-  }, [ProductStateData.length])
+            return (
+                maincategoryMatch &&
+                subcategoryMatch &&
+                brandMatch &&
+                colorMatch &&
+                sizeMatch &&
+                searchMatch
+            );
+        });
 
+        // Important: call sorting, NOT applySelectFilter again
+        applySortFilter(sort, filteredData);
+    }
 
+    // Reapply filters when products or filter selections change
+    useEffect(() => {
+        applySelectFilter(selected, sortFilter, search);
+    }, [ProductStateData, selected, sortFilter, search]);
 
-  return (
-    <>
-      {/* <h1>this is shop page</h1> */}
-      <Breadcrum title="Shop" />
+    // Submit search form
+    function handleSearchSubmit(event) {
+        event.preventDefault();
+        applySelectFilter(selected, sortFilter, search);
+    }
 
-      <div className="container-fluid">
-        <div className="row">
-          <div className="col-md-3">
-            <ul className="list-group mb-3">
-              <li className="list-group-item active" aria-current="true">Maincategory</li>
-              {
-                MaincategoryStateData.filter(x => x.status).map((item, index) => {
-                  return <li className="list-group-item" key={index} onClick={() => getSelected('maincategory', item.name)}>{item.name}
-                    {selected["maincategory"].includes(item.name) ? <i className='bi bi-check float-end'></i> : null}
-                  </li>
-                })
-              }
+    // Render a reusable filter list
+    function renderFilterList(title, key, items) {
+        return (
+            <ul className="list-group mb-3" key={key}>
+                <li className="list-group-item active">
+                    {title}
+                </li>
 
+                {items.map((item, index) => {
+                    const value =
+                        typeof item === "string" ? item : item.name;
+
+                    if (
+                        typeof item !== "string" &&
+                        !item.status
+                    ) {
+                        return null;
+                    }
+
+                    const isSelected =
+                        selected[key].includes(value);
+
+                    return (
+                        <li
+                            className="list-group-item"
+                            key={`${key}-${value}-${index}`}
+                            onClick={() => getSelected(key, value)}
+                            style={{ cursor: "pointer" }}
+                        >
+                            {value}
+
+                            {isSelected && (
+                                <i className="bi bi-check float-end" />
+                            )}
+                        </li>
+                    );
+                })}
             </ul>
+        );
+    }
 
+    return (
+        <>
+            <Breadcrum title="Shop" />
 
-            <ul className="list-group mb-3">
-              <li className="list-group-item active" aria-current="true">Subcategory</li>
-              {
-                SubcategoryStateData.filter(x => x.status).map((item, index) => {
-                  return <li className="list-group-item" key={index} onClick={() => getSelected('subcategory', item.name)}>{item.name}
-                    {selected["subcategory"].includes(item.name) ? <i className='bi bi-check float-end'></i> : null}
-                  </li>
-                })
-              }
+            <div className="container-fluid">
+                <div className="row">
+                    {/* Sidebar filters */}
+                    <div className="col-md-3">
+                        {renderFilterList(
+                            "Maincategory",
+                            "maincategory",
+                            maincategories
+                        )}
 
-            </ul>
+                        {renderFilterList(
+                            "Subcategory",
+                            "subcategory",
+                            subcategories
+                        )}
 
-            <ul className="list-group mb-3">
-              <li className="list-group-item active" aria-current="true">Brand</li>
-              {
-                BrandStateData.filter(x => x.status).map((item, index) => {
-                  return <li className="list-group-item" key={index} onClick={() => getSelected('brand', item.name)}>{item.name}
-                    {selected["brand"].includes(item.name) ? <i className='bi bi-check float-end'></i> : null}
-                  </li>
-                })
-              }
+                        {renderFilterList(
+                            "Brand",
+                            "brand",
+                            brands
+                        )}
 
-            </ul>
+                        {renderFilterList(
+                            "Colors",
+                            "color",
+                            colors
+                        )}
 
-            <ul className="list-group mb-3">
-              <li className="list-group-item active" aria-current="true">Product</li>
-              {
-                ProductStateData.filter(x => x.status).map((item, index) => {
-                  return <li className="list-group-item" key={index} onClick={() => getSelected('product', item.name)}>{item.name}
-                    {selected["product"].includes(item.name) ? <i className='bi bi-check float-end'></i> : null}
-                  </li>
-                })
-              }
+                        {renderFilterList(
+                            "Sizes",
+                            "size",
+                            sizes
+                        )}
 
-            </ul>
+                        <button
+                            type="button"
+                            className="btn btn-outline-primary w-100 mb-3"
+                            onClick={() => {
+                                setSelected({
+                                    maincategory: [],
+                                    subcategory: [],
+                                    brand: [],
+                                    color: [],
+                                    size: []
+                                });
+                                setSearch("");
+                                setSortFilter("1");
+                            }}
+                        >
+                            Clear All Filters
+                        </button>
+                    </div>
 
+                    {/* Products section */}
+                    <div className="col-md-9">
+                        <div className="row">
+                            {/* Search */}
+                            <div className="col-md-9 mb-3">
+                                <form onSubmit={handleSearchSubmit}>
+                                    <div className="btn-group w-100">
+                                        <input
+                                            type="search"
+                                            name="search"
+                                            value={search}
+                                            onChange={event =>
+                                                setSearch(event.target.value)
+                                            }
+                                            placeholder="Search products by name, category, brand etc."
+                                            className="form-control border-primary"
+                                        />
 
+                                        <button
+                                            type="submit"
+                                            className="btn btn-primary"
+                                        >
+                                            Search
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
 
-            <ul className="list-group mb-3">
-              <li className="list-group-item active" aria-current="true">Colors</li>
-              {
-                colors.map((item, index) => {
-                  return <li className="list-group-item" key={index} onClick={() => getSelected('colors', item)}>{item}
-                    {selected["colors"].includes(item) ? <i className='bi bi-check float-end'></i> : null}
-                  </li>
-                })
-              }
+                            {/* Sorting */}
+                            <div className="col-md-3 mb-3">
+                                <select
+                                    name="sort"
+                                    value={sortFilter}
+                                    onChange={event =>
+                                        setSortFilter(event.target.value)
+                                    }
+                                    className="form-select border-primary"
+                                >
+                                    <option value="1">Latest</option>
+                                    <option value="2">
+                                        Price: High To Low
+                                    </option>
+                                    <option value="3">
+                                        Price: Low To High
+                                    </option>
+                                    <option value="4">Discount</option>
+                                </select>
+                            </div>
+                        </div>
 
-            </ul>
+                        {/* Product count */}
+                        <p className="mb-3">
+                            Showing {data.length} products
+                        </p>
 
-
-            <ul className="list-group mb-3">
-              <li className="list-group-item active" aria-current="true">Sizes</li>
-              {
-                sizes.map((item, index) => {
-                  return <li className="list-group-item" key={index} onClick={() => getSelected('sizes', item)}>{item}
-                    {selected["sizes"].includes(item) ? <i className='bi bi-check float-end'></i> : null}
-                  </li>
-                })
-              }
-
-            </ul>
-          </div>
-          <div className="col-md-9">
-
-            <div className="row">
-              <div className="col-md-9 mb-3">
-                <form onSubmit={(e) => {
-                  e.preventDefault()
-                  applySearchFilter()
-
-                }}>
-
-                  <div className="btn-group">
-                    <input type="search" name='search' onChange={(e) => setSearch(e.target.value)} placeholder='Search Products By Name, Category, Brand Etc' />
-
-                    <button className='btn btn-primary '>Search</button>
-                  </div>
-
-                </form>
-              </div>
-              <div className="col-md-3 mb-3">
-                <select name="sort" onClick={(e) => applySortFilter(e.target.value, data)} className='form-select border-primary'>
-                  <option value="1">Latest</option>
-                  <option value="2">Price : High To Low</option>
-                  <option value="3">Price : Low To High</option>
-                  <option value="4">Discount</option>
-                </select>
-
-
-
-              </div>
-            </div>
-
-
-            <div className="container-fluid service pb-6">
-
-              <div className="container">
-
-                <div className="row g-4">
-
-                  {
-
-                    data?.map((item, index) => {
-
-                      return <div className='col-md-4 col-sm-6' key={index}>
-                        <SingleProduct item={item} />
-                      </div>
-
-                    })
-
-                  }
+                        {/* Product grid */}
+                        <div className="container-fluid service pb-6">
+                            <div className="container">
+                                <div className="row g-4">
+                                    {data.length > 0 ? (
+                                        data.map(item => (
+                                            <div
+                                                key={item.id}
+                                                className="col-md-4 col-sm-6"
+                                            >
+                                                <SingleProduct item={item} />
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <div className="col-12 text-center py-5">
+                                            <h5>No products found</h5>
+                                            <p>
+                                                Try changing your search or
+                                                filters.
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-
-              </div>
-
             </div>
-          </div>
-        </div>
-      </div>
-
-
-
-    </>
-  )
+        </>
+    );
 }
-
-export default ShopPage
